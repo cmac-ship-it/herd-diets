@@ -121,7 +121,7 @@ function mix(f,list,depth){
  return {...f,dm:dm/fresh*100,me:me/dm,cp:cp/dm,starch:st/dm,sugar:su/dm,ndf:ndf/dm,price:cost/fresh};
 }
 const dietList=()=>Object.entries(S.diets).sort((a,b)=>String(a[1].name||'').localeCompare(String(b[1].name||'')));
-function render(){$('#main').innerHTML='<div id="flash" class="banner" hidden></div>'+(Object.keys(S.diets).length?loadView():'<div class="card"><h2>No diets yet</h2><p>Waiting to fetch the diets. Check you have signal, then reopen the page.</p></div>')}
+function render(){$('#main').innerHTML='<div id="flash" class="banner" hidden></div>'+(Object.keys(S.diets).length?loadView():(got===null&&SYNC_URL?'<p class="note">Fetching the diets…</p>':'<div class="card"><h2>No diets yet</h2><p>Could not fetch the diets. Check you have signal, then reopen the page.</p></div>'))}
 /* ---------- load mode ---------- */
 S.load=null;S.loads={};S.timer=null;S.fo=null;
 try{const x=JSON.parse(localStorage.getItem('hd-load')||'null');if(x&&x.dietId)S.load=x;const t=JSON.parse(localStorage.getItem('hd-timer')||'null');if(t&&t.end>Date.now())S.timer=t;const fo=JSON.parse(localStorage.getItem('hd-fo')||'null');if(fo&&fo.pens)S.fo=fo}catch(e){}
@@ -246,7 +246,7 @@ function status(){const e=$('#sync');if(!e)return;let q=0;try{q=JSON.parse(local
 function editing(){const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='SELECT')}
 async function pull(){
  if(!SYNC_URL)return;
- try{const r=await fetch(SYNC_URL+'?t='+Date.now());const data=await r.json();localStorage.setItem('hw-data',JSON.stringify(data));got=Date.now();use(data);if(!editing()&&!S.load)render()}catch(e){}
+ try{const r=await fetch(SYNC_URL+'?t='+Date.now());const data=await r.json();localStorage.setItem('hw-data',JSON.stringify(data));got=Date.now();use(data);if(!editing()&&!S.load)render()}catch(e){got=got||0;if(!Object.keys(S.diets).length)render()}
  status();sendQueue()}
 try{S.loads=JSON.parse(localStorage.getItem('hw-loads')||'{}')||{}}catch(e){}
 let cached=null;try{cached=JSON.parse(localStorage.getItem('hw-data')||'null')}catch(e){}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feeder loading</title>
+<meta name="claude:search" content="A simple TMR feeder wagon loading screen for a farm worker. Pick a diet and head count, then tick off each ingredient in loading order with the kilos to load, run chop and mix timers, and split the load between pens when feeding out. Like a feed wagon loading sequencer or mixer wagon scale guide.">
+<meta name="theme-color" content="#1e4d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="load.json">
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4ec,#10160f);--card:light-dark(#ffffff,#18211a);--ink:light-dark(#18201a,#eef0e8);
+--green:light-dark(#1e4d2b,#2c6a3c);--straw:light-dark(#efe2b8,#3a3420);--acc:#e2661a;--line:light-dark(#dcd8c8,#2c372d);
+--ok:light-dark(#2f7d3f,#6cc17c);--warn:light-dark(#b5651d,#f0a35a);--bad:light-dark(#b3261e,#ff8a80)}
+:root{--mute:light-dark(#5d675e,#a3ada2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{background:var(--green);color:#fff;padding:14px 16px 0}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;align-items:end;gap:8px 24px}
+header h1{font-size:34px;padding-bottom:12px}
+header small{display:block;font:500 14px Barlow;opacity:.8;margin-top:2px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border:0;border-radius:10px 10px 0 0;padding:12px 18px;font:600 17px Barlow;min-height:44px;cursor:pointer;opacity:.85}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1240px;margin:auto;padding:18px 16px 60px}
+.note{font-size:14px;color:var(--mute)}
+.banner{background:var(--straw);padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:15px}
+button,.btn{font:600 16px Barlow;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{background:transparent}
+button.x{min-width:44px;padding:0;color:var(--bad);background:transparent;border-color:transparent;font-size:22px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input,select{font:16px Barlow;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+input[type=checkbox]{width:24px;min-height:24px;height:24px}
+label{display:block;font-size:14px;color:var(--mute)}
+label input,label select{margin-top:3px;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.list{display:grid;gap:8px;align-content:start}
+.di{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);min-height:44px}
+.di[aria-current=true]{border:2px solid var(--acc)}
+.di b{display:block;font-size:16px}.di span{font:400 14px Barlow;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font:600 13px Barlow;color:var(--mute);text-align:right;padding:6px;border-bottom:2px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+td input{min-width:70px;text-align:right}
+td select{min-width:150px}
+tfoot td{font-weight:600;border-bottom:0}
+.scroll{overflow-x:auto}
+.tiles{display:grid;gap:10px}
+.tile{padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.tile h3{font-size:16px;color:var(--mute);font-family:Barlow;font-weight:600}
+.tile .v{font:700 30px "Barlow Condensed";line-height:1.1}
+.tile .s{font-size:14px;color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--line);margin-top:8px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:5px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.cost{background:var(--green);color:#fff;border:0}.cost h3,.cost .s{color:#e4efe4}
+.costbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:10px;background:#ffffff33}
+.costbar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px}
+.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+h2{font-size:30px;margin-bottom:10px}
+.mt{margin-top:16px}
+.recipe{background:var(--bg);border-radius:10px;padding:10px;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}header h1{font-size:28px}}
+.ld{display:grid;gap:10px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:14px;border-radius:14px;background:var(--card);border:2px solid var(--line)}
+.li.now{border-color:var(--acc);box-shadow:0 0 0 3px #e2661a33}
+.li.done{opacity:.55}
+.li h3{font-size:28px}.li .k{font:700 40px "Barlow Condensed";line-height:1}.li .s{font-size:15px;color:var(--mute)}
+.li button{min-height:64px;min-width:120px;font-size:20px}
+.li input{max-width:140px;font-size:18px}
+.timer{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.timer b{font:700 44px "Barlow Condensed";line-height:1}.timer.end{background:var(--ok)}
+.timer button{background:#fff;color:#000;border:0}
+.big{font:600 20px Barlow;min-height:64px;padding:10px 22px}
+.sync{font:500 14px Barlow;opacity:.85;padding-bottom:12px}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Feeder loading<small>Pick a diet, load in order, feed out</small></h1><div class="sync" id="sync"></div></div></header>
+<main id="main"><p class="note">Loading diets…</p></main>
+<script>
+{
+/* Where the diets come from. Empty = the copy built into this page (test version).
+   Later: the Google Sheet web address, so Colm's changes arrive automatically. */
+const SYNC_URL=window.SYNC_URL||'';
+const BUILT_IN={feeds:{},diets:{},settings:{}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const f1=n=>(isFinite(n)?n:0).toFixed(1),f0=n=>Math.round(isFinite(n)?n:0).toLocaleString(),f2=n=>(isFinite(n)?n:0).toFixed(2);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const STEPS=['Beet (chopped first)','1 Water and liquids','2 Straw','3 Minerals, meals, grains','4 Grass silage','5 Maize or cereal silage','Not loaded (grazed)'];
+const S={feeds:{},diets:{},settings:{capacity:0},view:'load',confirm:null,pens:{}};
+try{S.pens=JSON.parse(localStorage.getItem('hw-pens')||'{}')||{}}catch(e){}
+function flash(t){const b=$('#flash');if(b){b.textContent=t;b.hidden=false}}
+function comp(id,depth=0){
+ if(typeof id==='string'&&id.startsWith('diet:')){const d=S.diets[id.slice(5)];if(!d||depth>3)return null;
+  return mix({name:'Diet: '+(d.name||''),step:3,proc:0,isDiet:true},(d.items||[]).filter(it=>{const f=S.feeds[it.feed];return !(it.out||(f&&f.grazed))}),depth)}
+ const f=S.feeds[id];if(!f)return null;
+ if(!f.recipe||!f.recipe.length||depth>3)return f;
+ return mix(f,f.recipe,depth)}
+function mix(f,list,depth){
+ let fresh=0,dm=0,me=0,cp=0,st=0,su=0,ndf=0,cost=0;
+ for(const r of list){const c=comp(r.feed,depth+1);if(!c)continue;const kg=num(r.kg),d=kg*num(c.dm)/100;
+  fresh+=kg;dm+=d;me+=d*num(c.me);cp+=d*num(c.cp);st+=d*num(c.starch);su+=d*num(c.sugar);ndf+=d*num(c.ndf);cost+=kg*num(c.price)}
+ if(!fresh||!dm)return {...f,dm:0,me:0,cp:0,starch:0,sugar:0,ndf:0,price:0};
+ return {...f,dm:dm/fresh*100,me:me/dm,cp:cp/dm,starch:st/dm,sugar:su/dm,ndf:ndf/dm,price:cost/fresh};
+}
+const dietList=()=>Object.entries(S.diets).sort((a,b)=>String(a[1].name||'').localeCompare(String(b[1].name||'')));
+function render(){$('#main').innerHTML='<div id="flash" class="banner" hidden></div>'+(Object.keys(S.diets).length?loadView():'<div class="card"><h2>No diets yet</h2><p>Waiting to fetch the diets. Check you have signal, then reopen the page.</p></div>')}
+/* ---------- load mode ---------- */
+S.load=null;S.loads={};S.timer=null;S.fo=null;
+try{const x=JSON.parse(localStorage.getItem('hd-load')||'null');if(x&&x.dietId)S.load=x;const t=JSON.parse(localStorage.getItem('hd-timer')||'null');if(t&&t.end>Date.now())S.timer=t;const fo=JSON.parse(localStorage.getItem('hd-fo')||'null');if(fo&&fo.pens)S.fo=fo}catch(e){}
+function keepLoad(){try{localStorage.setItem('hd-fo',JSON.stringify(S.fo));localStorage.setItem('hd-load',JSON.stringify(S.load));localStorage.setItem('hd-timer',JSON.stringify(S.timer))}catch(e){}}
+function loadLines(d,head){
+ const lines=(d.items||[]).filter(it=>{const f=S.feeds[it.feed];return it.feed&&num(it.kg)>0&&!(it.out||(f&&f.grazed))}).map((it,i)=>{
+  const isD=String(it.feed).startsWith('diet:'),c=comp(it.feed)||{};
+  const st=isD?-1:num(c.step),bale=/bale/i.test(c.name||'');
+  return {feed:it.feed,name:isD?c.name.replace('Diet: ','')+' mix (keep in wagon)':c.name,kg:num(it.kg)*head,step:st,sub:st===4&&bale?(num(c.dm)<25?2:0):1,wet:bale&&num(c.dm)<25,proc:isD?0:num(c.proc),o:i}});
+ lines.sort((a,b)=>a.step-b.step||a.sub-b.sub||a.o-b.o);let run=0;for(const l of lines){run+=l.kg;l.cum=run}return lines}
+function stepName(st){return st<0?'Base mix':STEPS[st]||''}
+function loadView(){
+ const ds=dietList().filter(([,d])=>(d.items||[]).some(it=>{const f=S.feeds[it.feed];return it.feed&&!(it.out||(f&&f.grazed))}));
+ const L=S.load,cap=num(S.settings.capacity);
+ const tm=S.timer?`<div class="timer" id="tbox"><div><div id="tlab">${esc(S.timer.label)}</div><b id="tmr"></b></div><button class="big" data-act="tskip">${S.timer.end<=Date.now()?'Done':'Skip'}</button></div>`:'';
+ const hist=histView();
+ if(S.fo)return tm+foView();
+ if(!L||!S.diets[L.dietId]){
+  const sel=L?.pick||ds[0]?.[0]||'';const d=S.diets[sel];
+  return `${tm}<div class="card" style="max-width:680px"><h2>Start a load</h2>
+  <label>Diet<select data-l="pick" style="font-size:20px;min-height:56px">${ds.map(([id,x])=>`<option value="${esc(id)}" ${id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <label class="mt">Number of head<input type="number" inputmode="numeric" data-l="head" value="${esc(L?.headPick??d?.head??'')}" style="font-size:22px;min-height:56px"></label>
+  <div class="row mt"><button class="pri big" data-act="lstart" ${ds.length?'':'disabled'}>Start loading</button></div>
+  ${ds.length?'':'<p class="note">Make a diet with TMR ingredients first.</p>'}</div>${hist}`}
+ const d=S.diets[L.dietId],lines=loadLines(d,L.head),total=lines.reduce((a,l)=>a+l.kg,0);
+ const next=lines.findIndex((l,i)=>!L.done[i]);
+ const items=lines.map((l,i)=>{const dn=L.done[i]!=null,now=i===next;return `<div class="li ${dn?'done':''} ${now?'now':''}">
+  <div><div class="s">${esc(stepName(l.step))}${l.step===4&&l.sub!==1?(l.wet?' · wet bale, after pit':' · bale, before pit'):''}${l.proc?` · then process ${f0(l.proc)} min`:''}</div><h3>${esc(l.name)}</h3>
+  <div class="k">${f0(l.kg)} kg</div><div class="s">Scale reads about ${f0(l.cum)} kg when done</div></div>
+  <div style="display:grid;gap:8px;justify-items:end"><input type="number" inputmode="decimal" placeholder="Actual kg" data-lact="${i}" value="${esc(L.actual[i]??'')}">
+  <button class="${dn?'':'pri'}" data-ldone="${i}">${dn?'Undo':'Loaded'}</button></div></div>`}).join('');
+ const allDone=lines.length&&next===-1;
+ return `${tm}<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(d.name)}</h2>
+  <div class="note">${f0(L.head)} head · ${f0(total)} kg total${cap&&total>cap?` · <b class="bad">over wagon capacity of ${f0(cap)} kg</b>`:''}</div></div>
+  <button data-act="lcancel">${S.confirm==='lcancel'?'Tap again to cancel':'Cancel load'}</button></div></div>
+  <div class="ld mt">${items}</div>
+  <div class="card mt">${allDone?`<h2>All loaded</h2><p>Final mix ${f1(num(d.mix)||1)} min, then feed out.</p>
+   <div class="row"><button class="pri big" data-act="lmix">Start final mix</button><button class="big" data-act="lfinish">Save load and feed out</button></div>`:`<p class="note" style="margin:0">Tap Loaded as each ingredient goes in. Typing the actual kg is optional and records loading accuracy.</p>`}</div>${hist}`}
+function histView(){
+ const ls=Object.values(S.loads).sort((a,b)=>String(b.at).localeCompare(String(a.at)));if(!ls.length)return '';
+ const since=Date.now()-7*864e5,use={};
+ for(const l of ls){if(new Date(l.at).getTime()<since)continue;for(const it of l.items||[]){const u=use[it.name]||(use[it.name]={p:0,a:0,n:0});u.p+=num(it.planned);if(it.actual!=null&&it.actual!==''){u.a+=num(it.actual);u.n++}}}
+ return `<div class="card mt"><h2 style="font-size:24px">Recent loads</h2><div class="scroll"><table><thead><tr><th>When</th><th>Diet</th><th>Head</th><th>Planned kg</th><th>Actual kg</th></tr></thead><tbody>
+ ${ls.slice(0,10).map(l=>{const p=(l.items||[]).reduce((a,i)=>a+num(i.planned),0),hasA=(l.items||[]).some(i=>i.actual!=null&&i.actual!==''),a=(l.items||[]).reduce((x,i)=>x+num(i.actual),0);return `<tr><td>${esc(new Date(l.at).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${esc(l.dietName)}</td><td>${f0(l.head)}</td><td>${f0(p)}</td><td>${hasA?f0(a)+` (${f0((a-p)/p*100)}%)`:'–'}</td></tr>`}).join('')}</tbody></table></div>
+ <h3 class="mt" style="font-size:20px">Ingredients used, last 7 days</h3><div class="scroll"><table><thead><tr><th>Ingredient</th><th>Planned kg</th><th>Actual kg recorded</th></tr></thead><tbody>
+ ${Object.entries(use).sort((a,b)=>b[1].p-a[1].p).map(([n,u])=>`<tr><td>${esc(n)}</td><td>${f0(u.p)}</td><td>${u.n?f0(u.a):'–'}</td></tr>`).join('')}</tbody></table></div></div>`}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.value=.3;o.start();o.stop(a.currentTime+0.8)}catch(e){}try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}}
+function startTimer(label,min){if(!(min>0))return;S.timer={label,end:Date.now()+min*60000,beeped:false};keepLoad()}
+setInterval(()=>{const t=S.timer,e=$('#tmr');if(!t||!e)return;const ms=t.end-Date.now();
+ if(ms<=0){e.textContent='Done';$('#tbox')?.classList.add('end');if(!t.beeped){t.beeped=true;beep();const b=$('#tbox button');if(b)b.textContent='Done';keepLoad()}return}
+ const sec=Math.ceil(ms/1000);e.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')},250);
+let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl)wl=await navigator.wakeLock.request('screen');wl?.addEventListener?.('release',()=>wl=null)}catch(e){}}
+function foView(){
+ const F=S.fo,pens=F.pens,sum=pens.reduce((a,p)=>a+num(p.head),0),perHd=sum?F.total/sum:0;let left=F.total;
+ const next=pens.findIndex((p,i)=>!F.done[i]);
+ const rows=pens.map((p,i)=>{const kg=num(p.head)*perHd;left-=kg;const dn=F.done[i]!=null,now=i===next;
+  return `<div class="li ${dn?'done':''} ${now?'now':''}"><div>
+  <div class="row" style="gap:6px"><input data-pen="${i}" data-k="name" value="${esc(p.name)}" style="max-width:200px;font-size:18px"><input type="number" inputmode="numeric" data-pen="${i}" data-k="head" value="${esc(p.head)}" style="max-width:90px;font-size:18px" aria-label="Head in pen"><span class="s">head</span></div>
+  <div class="k" style="margin-top:6px">${f0(kg)} kg</div><div class="s">Scale reads about ${f0(Math.max(0,left))} kg after this pen</div></div>
+  <div style="display:grid;gap:8px;justify-items:end"><button class="${dn?'':'pri'}" data-pdone="${i}">${dn?'Undo':'Fed'}</button>
+  <div class="row" style="gap:4px"><button class="ghost" data-pmove="${i}" data-dir="-1" aria-label="Move up" style="min-width:44px;min-height:44px">↑</button><button class="ghost" data-pmove="${i}" data-dir="1" aria-label="Move down" style="min-width:44px;min-height:44px">↓</button><button class="x" data-pdel="${i}" aria-label="Remove pen">×</button></div></div></div>`}).join('');
+ return `<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Feed out: ${esc(F.dietName)}</h2>
+ <div class="note">${f0(F.total)} kg in the wagon (${F.actual?'from actual weights':'planned'}) · ${f0(sum)} head in pens${F.head&&sum!==F.head?` · <b class="warn">load was for ${f0(F.head)} head</b>`:''} · ${f1(perHd)} kg per head</div></div>
+ <button data-act="fodone">${next===-1?'Finish feeding out':S.confirm==='fo'?'Tap again to stop':'Stop feeding out'}</button></div>
+ <label class="mt" style="max-width:220px">Kg in wagon<input type="number" inputmode="decimal" data-fo="total" value="${esc(Math.round(F.total))}"></label></div>
+ <div class="ld mt">${rows}</div>
+ <div class="row mt"><button class="pri big" data-act="penadd">Add pen</button><span class="note">Pens, head counts and order are saved with the diet for next time.</span></div>`}
+function savePens(){const d=S.diets[S.fo.dietId];if(d){d.pens=S.fo.pens.map(p=>({name:p.name,head:num(p.head)}));S.pens[S.fo.dietId]=d.pens;try{localStorage.setItem('hw-pens',JSON.stringify(S.pens))}catch(e){}}keepLoad()}
+function foClick(b){
+ const a=b.dataset.act,F=S.fo;if(!F)return false;
+ if(b.dataset.pdone!=null){const i=+b.dataset.pdone;F.done[i]!=null?delete F.done[i]:F.done[i]=Date.now();keepLoad();render();return true}
+ if(b.dataset.pmove!=null){const i=+b.dataset.pmove,j=i+ +b.dataset.dir;if(j<0||j>=F.pens.length)return true;[F.pens[i],F.pens[j]]=[F.pens[j],F.pens[i]];F.done={};savePens();render();return true}
+ if(b.dataset.pdel!=null){F.pens.splice(+b.dataset.pdel,1);F.done={};savePens();render();return true}
+ if(a==='penadd'){F.pens.push({name:'Pen '+(F.pens.length+1),head:0});savePens();render();return true}
+ if(a==='fodone'){const all=F.pens.every((p,i)=>F.done[i]!=null);if(all||S.confirm==='fo'){S.fo=null;S.confirm=null;keepLoad()}else S.confirm='fo';render();return true}
+ return false}
+function loadClick(b){
+ if(foClick(b))return true;
+ const a=b.dataset.act,L=S.load;
+ if(a==='lstart'){const p=S.load?.pick||dietList()[0]?.[0];const pick=$('[data-l=pick]')?.value||p,head=num($('[data-l=head]')?.value)||num(S.diets[pick]?.head);
+  S.load={dietId:pick,head,done:{},actual:{},started:new Date().toISOString()};S.confirm=null;keepLoad();wake();render();return true}
+ if(a==='lcancel'){if(S.confirm==='lcancel'){S.load=null;S.timer=null;S.confirm=null;keepLoad()}else S.confirm='lcancel';render();return true}
+ if(b.dataset.ldone!=null){const i=+b.dataset.ldone,d=S.diets[L.dietId],l=loadLines(d,L.head)[i];
+  if(L.done[i]!=null){delete L.done[i]}else{L.done[i]=Date.now();if(l&&l.proc)startTimer(l.name+': process',l.proc)}
+  keepLoad();render();return true}
+ if(a==='lmix'){const d=S.diets[L.dietId];startTimer('Final mix',num(d.mix)||1);render();return true}
+ if(a==='tskip'){S.timer=null;keepLoad();render();return true}
+ if(a==='lfinish'){const d=S.diets[L.dietId],lines=loadLines(d,L.head),id=uid();
+  const rec={at:new Date().toISOString(),started:L.started,dietId:L.dietId,dietName:d.name||'',head:L.head,items:lines.map((l,i)=>({feed:l.feed,name:l.name,planned:Math.round(l.kg*10)/10,actual:L.actual[i]===undefined||L.actual[i]===''?null:num(L.actual[i])}))};
+  S.loads[id]=rec;saveLoad(id,rec);
+  const acts=rec.items.map(i=>i.actual),allA=acts.length&&acts.every(x=>x!=null),tot=allA?acts.reduce((x,y)=>x+y,0):rec.items.reduce((x,i)=>x+i.planned,0);
+  const pens=(d.pens&&d.pens.length?d.pens:[{name:'Pen 1',head:L.head}]).map(p=>({...p}));
+  S.fo={dietId:L.dietId,dietName:d.name||'',head:L.head,total:tot,actual:allA,pens,done:{}};
+  S.load=null;S.timer=null;keepLoad();render();return true}
+ return false}
+/* ---------- saving loads ---------- */
+function saveLoad(id,rec){
+ try{localStorage.setItem('hw-loads',JSON.stringify(S.loads))}catch(e){}
+ if(!SYNC_URL)return;
+ const q=JSON.parse(localStorage.getItem('hw-queue')||'[]');q.push({id,rec});localStorage.setItem('hw-queue',JSON.stringify(q));sendQueue()}
+async function sendQueue(){
+ if(!SYNC_URL)return;let q=[];try{q=JSON.parse(localStorage.getItem('hw-queue')||'[]')}catch(e){}
+ while(q.length){try{await fetch(SYNC_URL,{method:'POST',body:JSON.stringify({type:'load',...q[0]})});q.shift();localStorage.setItem('hw-queue',JSON.stringify(q))}catch(e){break}}
+ status()}
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b)loadClick(b)});
+function onEdit(e,commit){
+ const t=e.target,val=t.value;
+ if(t.dataset.l){S.load=S.load&&S.load.dietId?S.load:{};if(t.dataset.l==='pick'){S.load.pick=val;S.load.headPick=S.diets[val]?.head;if(commit)render()}else S.load.headPick=val;return}
+ if(t.dataset.pen!=null){const p=S.fo.pens[+t.dataset.pen];p[t.dataset.k]=t.dataset.k==='name'?val:num(val);savePens();if(commit)render();return}
+ if(t.dataset.fo){S.fo.total=num(val);keepLoad();if(commit)render();return}
+ if(t.dataset.lact!=null){S.load.actual[t.dataset.lact]=val;keepLoad();return}
+}
+document.addEventListener('input',e=>onEdit(e,false));
+document.addEventListener('change',e=>onEdit(e,true));
+/* ---------- getting diets ---------- */
+let got=null;
+function use(data){S.feeds=data.feeds||{};S.diets=data.diets||{};Object.assign(S.settings,data.settings||{});
+ for(const [id,p] of Object.entries(S.pens))if(S.diets[id])S.diets[id].pens=p;}
+function status(){const e=$('#sync');if(!e)return;let q=0;try{q=JSON.parse(localStorage.getItem('hw-queue')||'[]').length}catch(x){}
+ e.textContent=!SYNC_URL?'Not connected to the diets yet':(got?'Diets updated '+new Date(got).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):'Offline: using last diets')+(q?' · '+q+' load(s) waiting to send':'')}
+function editing(){const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='SELECT')}
+async function pull(){
+ if(!SYNC_URL)return;
+ try{const r=await fetch(SYNC_URL+'?t='+Date.now());const data=await r.json();localStorage.setItem('hw-data',JSON.stringify(data));got=Date.now();use(data);if(!editing()&&!S.load)render()}catch(e){}
+ status();sendQueue()}
+try{S.loads=JSON.parse(localStorage.getItem('hw-loads')||'{}')||{}}catch(e){}
+let cached=null;try{cached=JSON.parse(localStorage.getItem('hw-data')||'null')}catch(e){}
+use(SYNC_URL&&cached?cached:BUILT_IN);
+render();status();pull();setInterval(pull,5*60000);
+addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+}
+</script>
+</body>
+</html>

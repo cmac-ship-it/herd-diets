@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herd diets</title>
+<meta name="theme-color" content="#1e4d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
+<meta name="claude:search" content="A cattle diet formulation tool for building and checking TMR diets for milking cows, dry cows, heifers, weanlings and beef. You keep a feed library with dry matter, energy, protein, starch, sugar, NDF and price, make premixes, and build diets per group with live energy, protein and cost checks against Feed into Milk style requirements. Similar to a ration calculator or feed management system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4ec,#10160f);--card:light-dark(#ffffff,#18211a);--ink:light-dark(#18201a,#eef0e8);
+--green:light-dark(#1e4d2b,#2c6a3c);--straw:light-dark(#efe2b8,#3a3420);--acc:#e2661a;--line:light-dark(#dcd8c8,#2c372d);
+--ok:light-dark(#2f7d3f,#6cc17c);--warn:light-dark(#b5651d,#f0a35a);--bad:light-dark(#b3261e,#ff8a80)}
+:root{--mute:light-dark(#5d675e,#a3ada2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{background:var(--green);color:#fff;padding:14px 16px 0}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;align-items:end;gap:8px 24px}
+header h1{font-size:34px;padding-bottom:12px}
+header small{display:block;font:500 14px Barlow;opacity:.8;margin-top:2px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border:0;border-radius:10px 10px 0 0;padding:12px 18px;font:600 17px Barlow;min-height:44px;cursor:pointer;opacity:.85}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1240px;margin:auto;padding:18px 16px 60px}
+.note{font-size:14px;color:var(--mute)}
+.banner{background:var(--straw);padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:15px}
+button,.btn{font:600 16px Barlow;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{background:transparent}
+button.x{min-width:44px;padding:0;color:var(--bad);background:transparent;border-color:transparent;font-size:22px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+input,select{font:16px Barlow;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+input[type=checkbox]{width:24px;min-height:24px;height:24px}
+label{display:block;font-size:14px;color:var(--mute)}
+label input,label select{margin-top:3px;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.list{display:grid;gap:8px;align-content:start}
+.di{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);min-height:44px}
+.di[aria-current=true]{border:2px solid var(--acc)}
+.di b{display:block;font-size:16px}.di span{font:400 14px Barlow;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font:600 13px Barlow;color:var(--mute);text-align:right;padding:6px;border-bottom:2px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+td input{min-width:70px;text-align:right}
+td select{min-width:150px}
+tfoot td{font-weight:600;border-bottom:0}
+.scroll{overflow-x:auto}
+.tiles{display:grid;gap:10px}
+.tile{padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.tile h3{font-size:16px;color:var(--mute);font-family:Barlow;font-weight:600}
+.tile .v{font:700 30px "Barlow Condensed";line-height:1.1}
+.tile .s{font-size:14px;color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--line);margin-top:8px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:5px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.cost{background:var(--green);color:#fff;border:0}.cost h3,.cost .s{color:#e4efe4}
+.costbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:10px;background:#ffffff33}
+.costbar i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px}
+.leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+h2{font-size:30px;margin-bottom:10px}
+.mt{margin-top:16px}
+.recipe{background:var(--bg);border-radius:10px;padding:10px;margin:6px 0}
+@media(max-width:600px){table{font-size:13px}header h1{font-size:28px}}
+.ld{display:grid;gap:10px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:14px;border-radius:14px;background:var(--card);border:2px solid var(--line)}
+.li.now{border-color:var(--acc);box-shadow:0 0 0 3px #e2661a33}
+.li.done{opacity:.55}
+.li h3{font-size:28px}.li .k{font:700 40px "Barlow Condensed";line-height:1}.li .s{font-size:15px;color:var(--mute)}
+.li button{min-height:64px;min-width:120px;font-size:20px}
+.li input{max-width:140px;font-size:18px}
+.timer{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.timer b{font:700 44px "Barlow Condensed";line-height:1}.timer.end{background:var(--ok)}
+.timer button{background:#fff;color:#000;border:0}
+.big{font:600 20px Barlow;min-height:64px;padding:10px 22px}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Herd diets<small id="sync">Connecting…</small></h1>
+<nav id="nav"><button data-v="diets">Diets</button><button data-v="feeds">Feeds</button><button data-v="load">Load</button><button data-v="settings">Settings</button></nav></div></header>
+<main id="main"><p class="note">Loading your diets…</p></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const f1=n=>(isFinite(n)?n:0).toFixed(1),f0=n=>Math.round(isFinite(n)?n:0).toLocaleString(),f2=n=>(isFinite(n)?n:0).toFixed(2);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const GROUPS={
+ milker:{label:'Milking cows',cp:[15,18],ss:[20,26],st:25,fim:true},
+ dry:{label:'Dry cows',cp:[12,14],ss:[12,18],st:15,fim:true},
+ heifer:{label:'Heifers',cp:[13,15],ss:[0,30],st:30},
+ weanling:{label:'Weanlings',cp:[15,16],ss:[0,30],st:30},
+ youngstock:{label:'Youngstock',cp:[16,18],ss:[0,30],st:30},
+ beef:{label:'Beef',cp:[12,14],ss:[0,30],st:30}};
+const STEPS=['Beet (chopped first)','1 Water and liquids','2 Straw','3 Minerals, meals, grains','4 Grass silage','5 Maize or cereal silage','Not loaded (grazed)'];
+const COLORS=['#e2661a','#f2b134','#6fae4d','#2f8f83','#4c78a8','#9c6ade','#d45087','#8c6d31','#7f7f7f','#bcbd22'];
+const S={feeds:{},diets:{},settings:{milkPrice:0.45,bias:false,calfWt:40,capacity:0},loads:{},view:'diets',dietId:null,got:0,offline:false,keyBad:false,ready:{feeds:0,diets:0,settings:0},openRecipe:null,confirm:null};
+
+/* ---------- storage: Google Sheet via config.js SYNC_URL ---------- */
+const URL_=window.SYNC_URL||'';
+let KEY='';try{KEY=localStorage.getItem('hd-key')||''}catch(e){}
+const timers={},lastLocal={};
+let outbox=[];try{outbox=JSON.parse(localStorage.getItem('hd-outbox')||'[]')}catch(e){}
+function keepCache(){try{localStorage.setItem('hd-cache',JSON.stringify({feeds:S.feeds,diets:S.diets,settings:S.settings,loads:S.loads}));localStorage.setItem('hd-outbox',JSON.stringify(outbox))}catch(e){}}
+function queue(msg){outbox=outbox.filter(m=>!(m.type!=='load'&&m.col===msg.col&&m.id===msg.id));outbox.push(msg);keepCache();flush()}
+let flushing=false;
+async function flush(){
+ if(flushing||!URL_)return;flushing=true;
+ try{while(outbox.length){const m=outbox[0];
+  const r=await fetch(URL_,{method:'POST',body:JSON.stringify(m.type==='load'?m:{...m,key:KEY})});const j=await r.json();
+  if(!j.ok){if(/code/i.test(j.error||'')){S.keyBad=true;flash('Changes are not saving: enter your edit code in Settings.')}else flash('Could not save: '+(j.error||'error'));break}
+  S.keyBad=false;outbox.shift();keepCache()}}
+ catch(e){S.offline=true}finally{flushing=false;status()}}
+function save(col,id,obj){
+ lastLocal[col+id]=Date.now();clearTimeout(timers[col+id]);keepCache();
+ timers[col+id]=setTimeout(()=>queue({type:'set',col,id,data:JSON.parse(JSON.stringify(obj))}),800);
+}
+function remove(col,id){delete S[col][id];lastLocal[col+id]=Date.now();queue({type:'delete',col,id})}
+function flash(t){const b=$('#flash');if(b){b.textContent=t;b.hidden=false}}
+function status(){const e=$('#sync');if(!e)return;
+ e.textContent=!URL_?'Not connected to the sheet yet':S.keyBad||!KEY?'View only: add your edit code in Settings':outbox.length?(S.offline?'Offline: '+outbox.length+' change(s) waiting':'Saving…'):S.got?'Saved · synced '+new Date(S.got).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Connecting…'}
+
+/* ---------- maths ---------- */
+function comp(id,depth=0){
+ if(typeof id==='string'&&id.startsWith('diet:')){const d=S.diets[id.slice(5)];if(!d||depth>3)return null;
+  return mix({name:'Diet: '+(d.name||''),step:3,proc:0,isDiet:true},(d.items||[]).filter(it=>{const f=S.feeds[it.feed];return !(it.out||(f&&f.grazed))}),depth)}
+ const f=S.feeds[id];if(!f)return null;
+ if(!f.recipe||!f.recipe.length||depth>3)return f;
+ return mix(f,f.recipe,depth)}
+function mix(f,list,depth){
+ let fresh=0,dm=0,me=0,cp=0,st=0,su=0,ndf=0,cost=0;
+ for(const r of list){const c=comp(r.feed,depth+1);if(!c)continue;const kg=num(r.kg),d=kg*num(c.dm)/100;
+  fresh+=kg;dm+=d;me+=d*num(c.me);cp+=d*num(c.cp);st+=d*num(c.starch);su+=d*num(c.sugar);ndf+=d*num(c.ndf);cost+=kg*num(c.price)}
+ if(!fresh||!dm)return {...f,dm:0,me:0,cp:0,starch:0,sugar:0,ndf:0,price:0};
+ return {...f,dm:dm/fresh*100,me:me/dm,cp:cp/dm,starch:st/dm,sugar:su/dm,ndf:ndf/dm,price:cost/fresh};
+}
+function preg(days){ // AFRC 1993 conceptus ME, MJ/d
+ const t=num(days);if(t<1)return 0;const e=Math.exp(-0.0000576*t);
+ const Et=10**(151.665-151.64*e);return 0.025*num(S.settings.calfWt||40)*Et*0.0201*e/0.133}
+function fimReq(W,Y,fatPct,wc,km,days){
+ const W75=W**0.75,El=Y*(1.509+0.0406*fatPct*10),loss=wc<0?19.3*wc*0.78:0,Elc=(El+loss)/W75;
+ if(Elc>=5.0)return Infinity;
+ const Mml=Math.log((5.06-Elc)/(5.06+0.453))/-0.1326;
+ const Mg=wc>0?19.3*wc/0.65:0;
+ return Mml*W75+Mg+preg(days)+0.0013*W*km-(S.settings.bias?10:0)}
+function afrcReq(W,lwg,medens,days){
+ const qm=(medens||11)/18.4,km=0.35*qm+0.503,kf=0.78*qm+0.006;
+ const Mm=(0.53*(W/1.08)**0.67+0.0071*W)/km;
+ const EVg=(4.1+0.0332*W-0.000009*W*W)/(1-0.1475*lwg);
+ return Mm+(lwg>0?lwg*EVg/kf:lwg*EVg*0.8)+preg(days)}
+function calc(d){
+ const rows=(d.items||[]).map(it=>{const f=comp(it.feed);if(!f)return {it,f:null,fresh:0,dmkg:0,me:0,cp:0,st:0,su:0,ndf:0,cost:0};
+  const dmf=num(f.dm)/100;let fresh,dmkg;
+  if(f.grazed){dmkg=num(it.kg);fresh=dmf?dmkg/dmf:0}else{fresh=num(it.kg);dmkg=fresh*dmf}
+  return {it,f,fresh,dmkg,me:dmkg*num(f.me),cp:dmkg*num(f.cp)*10,st:dmkg*num(f.starch)/100,su:dmkg*num(f.sugar)/100,ndf:dmkg*num(f.ndf)/100,cost:f.grazed&&!num(f.price)?0:fresh/1000*num(f.price)}});
+ const T=rows.reduce((a,r)=>{for(const k of ['fresh','dmkg','me','cp','st','su','ndf','cost'])a[k]+=r[k];return a},{fresh:0,dmkg:0,me:0,cp:0,st:0,su:0,ndf:0,cost:0});
+ const g=GROUPS[d.group]||GROUPS.milker,W=num(d.W)||600,Y=d.group==='milker'?num(d.Y):0,dens=T.dmkg?T.me/T.dmkg:0;
+ let req,allow=null;
+ if(g.fim){req=fimReq(W,Y,num(d.fat)||4,num(d.wc),num(d.km),d.days);
+  if(d.group==='milker'){let lo=0,hi=80;for(let i=0;i<40;i++){const m=(lo+hi)/2;fimReq(W,m,num(d.fat)||4,num(d.wc),num(d.km),d.days)<=T.me?lo=m:hi=m}allow=lo}}
+ else{req=afrcReq(W,num(d.lwg),dens,d.days);let lo=-1,hi=2.5;for(let i=0;i<40;i++){const m=(lo+hi)/2;afrcReq(W,m,dens,d.days)<=T.me?lo=m:hi=m}allow=lo}
+ const dmiPred=num(d.dmi)||(d.group==='milker'?0.025*W+0.1*Y:d.group==='dry'?0.019*W:0.023*W);
+ const pct=k=>T.dmkg?T[k]/T.dmkg*100:0;
+ return {rows,T,req,allow,dmiPred,dens,cpPct:T.dmkg?T.cp/T.dmkg/10:0,stPct:pct('st'),suPct:pct('su'),ndfPct:pct('ndf'),g,Y,
+  perL:Y?T.cost/Y:0,mof:Y?Y*num(S.settings.milkPrice)-T.cost:0}}
+
+/* ---------- rendering ---------- */
+const feedList=()=>Object.entries(S.feeds).sort((a,b)=>String(a[1].name).localeCompare(b[1].name));
+const dietList=()=>Object.entries(S.diets).sort((a,b)=>String(b[1].updated||'').localeCompare(String(a[1].updated||'')));
+function render(){
+ status();
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===S.view));
+ const m=$('#main');
+ const top=`<div id="flash" class="banner" hidden></div>`;
+ if(S.view==='feeds')m.innerHTML=top+feedsView();
+ else if(S.view==='settings')m.innerHTML=top+settingsView();
+ else if(S.view==='load')m.innerHTML=top+loadView();
+ else m.innerHTML=top+dietsView();
+ if(S.view==='diets')renderCalc();
+}
+function dietsView(){
+ const ds=dietList();
+ if(S.dietId&&!S.diets[S.dietId])S.dietId=null;
+ if(!S.dietId&&ds.length)S.dietId=ds[0][0];
+ const list=ds.map(([id,d])=>{const c=calc(d);return `<button class="di" data-pick="${esc(id)}" aria-current="${id===S.dietId}"><b>${esc(d.name||'Untitled diet')}</b><span>${esc((GROUPS[d.group]||{}).label||'')} · ${f0(d.head)} head · €${f2(c.T.cost)}/hd/day</span></button>`}).join('');
+ const side=`<div class="list"><button class="pri" data-act="newdiet">New diet</button>${list||'<p class="note">No diets yet. Start one with New diet.</p>'}</div>`;
+ const d=S.diets[S.dietId];
+ if(!d)return `<div class="layout">${side}<div class="card"><h2>No diet selected</h2><p>Create a diet to start formulating.</p></div></div>`;
+ const g=d.group||'milker',isM=g==='milker',fim=GROUPS[g].fim;
+ const inp=(k,l,step='any',extra='')=>`<label>${l}<input type="number" inputmode="decimal" step="${step}" data-d="${k}" value="${esc(d[k]??'')}" ${extra}></label>`;
+ const animal=`<div class="grid mt">
+  ${inp('head','Head in group','1')}${inp('W','Liveweight, kg')}
+  ${isM?inp('Y','Milk yield, kg/day')+inp('fat','Butterfat, %')+inp('prot','Milk protein, %'):''}
+  ${fim?inp('wc','Weight change, kg/day'):inp('lwg','Target gain, kg/day')}
+  ${isM?inp('km','Walking, km/day'):''}
+  ${inp('days','Days pregnant','1')}
+  ${inp('dmi','DMI override, kg','any','placeholder="auto"')}
+ </div>`;
+ const opts=sel=>`<option value="">Choose feed…</option>`+feedList().map(([id,f])=>`<option value="${esc(id)}" ${id===sel?'selected':''}>${esc(f.name)}${f.recipe&&f.recipe.length?' (premix)':''}${f.grazed?' (kg DM)':''}</option>`).join('')+`<optgroup label="Another diet's TMR mix">`+dietList().filter(([id])=>id!==S.dietId).map(([id,x])=>`<option value="diet:${esc(id)}" ${'diet:'+id===sel?'selected':''}>Diet: ${esc(x.name)}</option>`).join('')+`</optgroup>`;
+ const isOut=it=>{const f=S.feeds[it.feed];return !!(it.out||(f&&f.grazed))};
+ const rowHtml=(it,i)=>`<tr><td><select data-row="${i}" data-k="feed">${opts(it.feed)}</select></td>
+  <td><input type="number" inputmode="decimal" step="any" data-row="${i}" data-k="kg" value="${esc(it.kg??'')}"></td>
+  <td id="c${i}dm"></td><td id="c${i}me"></td><td id="c${i}cp"></td><td id="c${i}co"></td><td id="c${i}gr"></td>
+  <td><button class="x" data-del="${i}" aria-label="Remove ingredient">×</button></td></tr>`;
+ const items=(d.items||[]).map((it,i)=>[it,i]);
+ const rows=items.filter(([it])=>!isOut(it)).map(([it,i])=>rowHtml(it,i)).join('');
+ const orows=items.filter(([it])=>isOut(it)).map(([it,i])=>rowHtml(it,i)).join('');
+ const thead=`<thead><tr><th>Feed</th><th>kg</th><th>kg DM</th><th>ME MJ</th><th>CP g</th><th>€/hd</th><th>Group kg</th><th></th></tr></thead>`;
+ const foot=p=>`<td id="${p}fr"></td><td id="${p}dm"></td><td id="${p}me"></td><td id="${p}cp"></td><td id="${p}co"></td><td id="${p}gr"></td><td></td>`;
+ const confirmDel=S.confirm==='diet'+S.dietId;
+ return `<div class="layout">${side}<div>
+ <div class="card">
+  <div class="row"><label style="flex:2 1 260px">Diet name<input data-d="name" value="${esc(d.name||'')}"></label>
+  <label style="flex:1 1 160px">Group<select data-d="group">${Object.entries(GROUPS).map(([k,v])=>`<option value="${k}" ${k===g?'selected':''}>${v.label}</option>`).join('')}</select></label>
+  <label style="flex:0 1 130px">Final mix, min<input type="number" step="any" data-d="mix" value="${esc(d.mix??1)}"></label></div>
+  ${animal}
+  <div class="row mt"><button data-act="copydiet">Copy diet</button><button class="${confirmDel?'pri':'ghost'}" data-act="deldiet">${confirmDel?'Tap again to delete':'Delete diet'}</button></div>
+ </div>
+ <div class="split">
+  <div class="card"><h2>TMR ingredients per head</h2>
+   <div class="scroll"><table>${thead}<tbody>${rows}</tbody><tfoot><tr><td>TMR total</td>${foot('t')}</tr></tfoot></table></div>
+   <div class="row mt"><button class="pri" data-act="additem">Add TMR ingredient</button><span class="note">kg fresh per head. Only these go through the wagon. To use part of another diet\'s mix, pick it at the bottom of the feed list.</span></div>
+   <h2 class="mt" style="font-size:24px">Fed outside the TMR</h2>
+   <p class="note" style="margin:0 0 6px">In-parlour feed (kg fresh per head) and grazed grass (kg DM per head). Counted in the diet totals, not loaded in the wagon.</p>
+   <div class="scroll"><table>${thead}<tbody>${orows}</tbody><tfoot><tr><td>Outside total</td>${foot('o')}</tr><tr><td>Whole diet</td>${foot('w')}</tr></tfoot></table></div>
+   <div class="row mt"><button class="pri" data-act="addout">Add parlour feed or grass</button></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+ </div></div></div>`;
+}
+function bar(v,lo,hi,max){const p=Math.max(0,Math.min(100,v/max*100));const c=v<lo?'var(--warn)':v>hi?'var(--bad)':'var(--ok)';return `<div class="bar"><i style="width:${p}%;background:${c}"></i></div>`}
+function cls(v,lo,hi){return v<lo?'warn':v>hi?'bad':'ok'}
+function renderCalc(){
+ const d=S.diets[S.dietId];if(!d||!$('#tiles'))return;
+ const c=calc(d),head=num(d.head);
+ c.rows.forEach((r,i)=>{const set=(k,v)=>{const e=$('#c'+i+k);if(e)e.textContent=v};
+  set('dm',f2(r.dmkg));set('me',f1(r.me));set('cp',f0(r.cp));set('co',f2(r.cost));set('gr',f0(r.fresh*head))});
+ const set=(k,v)=>{const e=$('#'+k);if(e)e.textContent=v};
+ const sub=(p,rs)=>{const t=rs.reduce((a,r)=>{for(const k of ['fresh','dmkg','me','cp','cost'])a[k]+=r[k];return a},{fresh:0,dmkg:0,me:0,cp:0,cost:0});set(p+'fr',f1(t.fresh));set(p+'dm',f2(t.dmkg));set(p+'me',f1(t.me));set(p+'cp',f0(t.cp));set(p+'co',f2(t.cost));set(p+'gr',f0(t.fresh*head))};
+ const out=r=>!!(r.it.out||(r.f&&r.f.grazed));
+ sub('t',c.rows.filter(r=>!out(r)));sub('o',c.rows.filter(out));sub('w',c.rows);
+ const bal=c.T.me-c.req,g=c.g,isM=d.group==='milker';
+ const dmiC=cls(c.T.dmkg,c.dmiPred*0.95,c.dmiPred*1.05),meC=Math.abs(bal)<=5?'ok':bal<0?'bad':'warn';
+ const parts=c.rows.filter(r=>r.cost>0).sort((a,b)=>b.cost-a.cost);
+ const costbar=c.T.cost?`<div class="costbar">${parts.map((r,i)=>`<i style="width:${r.cost/c.T.cost*100}%;background:${COLORS[i%COLORS.length]}"></i>`).join('')}</div><div class="leg">${parts.map((r,i)=>`<span style="--c:${COLORS[i%COLORS.length]}">${esc(r.f.name)} ${f0(r.cost/c.T.cost*100)}%</span>`).join('')}</div>`:'<p class="s">Add feed prices on the Feeds tab to see costs.</p>';
+ $('#tiles').innerHTML=`
+ <div class="tile cost"><h3>Feed cost</h3><div class="v">€${f2(c.T.cost)} <span style="font-size:18px">per head/day</span></div>
+  <div class="s">€${f0(c.T.cost*head)} per group/day · €${f2(c.T.dmkg?c.T.cost/c.T.dmkg:0)} per kg DM${isM&&c.Y?` · ${f1(c.perL*100)}c per litre · margin over feed €${f2(c.mof)}/cow`:''}</div>${costbar}</div>
+ <div class="tile"><h3>Dry matter intake</h3><div class="v ${dmiC}">${f1(c.T.dmkg)} <span style="font-size:18px">of ${f1(c.dmiPred)} kg DM</span></div>${bar(c.T.dmkg,c.dmiPred*.95,c.dmiPred*1.05,c.dmiPred*1.3||1)}<div class="s">${num(d.dmi)?'Your override':'Predicted from weight'+(isM?' and yield':'')}</div></div>
+ <div class="tile"><h3>Energy (ME)</h3><div class="v ${meC}">${f0(c.T.me)} <span style="font-size:18px">of ${isFinite(c.req)?f0(c.req):'—'} MJ/day</span></div>${bar(c.T.me,c.req-5,c.req+5,c.req*1.3||1)}
+  <div class="s">${bal>=0?'+':''}${f0(bal)} MJ · ${f1(c.dens)} MJ/kg DM · ${isM?`ME allows ${f1(c.allow)} kg milk`:g.fim?'Maintenance and pregnancy':`ME allows ${f2(c.allow)} kg/day gain`}</div></div>
+ <div class="tile"><h3>Crude protein</h3><div class="v ${cls(c.cpPct,g.cp[0],g.cp[1])}">${f1(c.cpPct)}% <span style="font-size:18px">of DM</span></div>${bar(c.cpPct,g.cp[0],g.cp[1],25)}<div class="s">Target ${g.cp[0]}–${g.cp[1]}% · ${f0(c.T.cp)} g/day${isM&&num(d.prot)&&c.Y?` · milk protein ${f0(c.Y*num(d.prot)*10)} g/day`:''}</div></div>
+ <div class="tile"><h3>Starch and sugar</h3><div class="v ${cls(c.stPct+c.suPct,g.ss[0],g.ss[1])}">${f1(c.stPct+c.suPct)}% <span style="font-size:18px">of DM</span></div>${bar(c.stPct+c.suPct,g.ss[0],g.ss[1],40)}<div class="s">Starch <span class="${c.stPct>g.st?'bad':''}">${f1(c.stPct)}%</span> (max ${g.st}) · sugar ${f1(c.suPct)}% · target ${g.ss[0]}–${g.ss[1]}%</div></div>
+ <div class="tile"><h3>NDF</h3><div class="v">${f1(c.ndfPct)}% <span style="font-size:18px">of DM</span></div><div class="s">Only counts feeds with an NDF value</div></div>`;
+ const it=$(`.di[data-pick="${CSS.escape(S.dietId)}"] span`);if(it)it.textContent=`${(GROUPS[d.group]||{}).label||''} · ${f0(d.head)} head · €${f2(c.T.cost)}/hd/day`;
+}
+function feedsView(){
+ const fl=feedList();
+ const fopts=sel=>`<option value="">Choose…</option>`+fl.filter(([,f])=>!(f.recipe&&f.recipe.length)).map(([id,f])=>`<option value="${esc(id)}" ${id===sel?'selected':''}>${esc(f.name)}</option>`).join('');
+ const rows=fl.map(([id,f])=>{const pm=f.recipe&&f.recipe.length,c=comp(id),cell=(k,dec=1)=>pm?`<td>${(+c[k]||0).toFixed(dec)}</td>`:`<td><input type="number" inputmode="decimal" step="any" data-f="${esc(id)}" data-k="${k}" value="${esc(f[k]??'')}"></td>`;
+  const confirm=S.confirm==='feed'+id;
+  let out=`<tr><td><input data-f="${esc(id)}" data-k="name" value="${esc(f.name||'')}" style="min-width:150px"></td>${cell('dm')}${cell('me')}${cell('cp')}${cell('starch')}${cell('sugar')}${cell('ndf')}${cell('price',0)}
+  <td><select data-f="${esc(id)}" data-k="step" style="min-width:170px">${STEPS.map((s,i)=>`<option value="${i}" ${num(f.step)===i?'selected':''}>${s}</option>`).join('')}</select></td>
+  <td><input type="number" step="any" data-f="${esc(id)}" data-k="proc" value="${esc(f.proc??'')}" placeholder="0"></td>
+  <td><input type="checkbox" data-f="${esc(id)}" data-k="grazed" ${f.grazed?'checked':''} aria-label="Grazed, entered as kg DM"></td>
+  <td style="white-space:nowrap">${pm||S.openRecipe===id?`<button data-recipe="${esc(id)}">${S.openRecipe===id?'Close':'Recipe'}</button>`:''}<button class="x" data-delfeed="${esc(id)}" aria-label="Delete feed">${confirm?'?':'×'}</button></td></tr>`;
+  if(S.openRecipe===id){out+=`<tr><td colspan="13"><div class="recipe"><b>${esc(f.name)} recipe, kg fresh per batch</b>${(f.recipe||[]).map((r,i)=>`<div class="row" style="margin-top:6px"><select data-rf="${esc(id)}" data-ri="${i}" data-k="feed" style="flex:2 1 200px">${fopts(r.feed)}</select><input type="number" step="any" data-rf="${esc(id)}" data-ri="${i}" data-k="kg" value="${esc(r.kg??'')}" style="flex:1 1 90px"><button class="x" data-rdel="${esc(id)}" data-ri="${i}" aria-label="Remove">×</button></div>`).join('')}<div class="row" style="margin-top:8px"><button data-radd="${esc(id)}">Add to recipe</button><span class="note">Values above are worked out from the recipe on a DM basis; price from the fresh weights.</span></div></div></td></tr>`}
+  return out}).join('');
+ return `<div class="card"><h2>Feed library</h2><p class="note">Values per kg DM, except DM % and price (€ per tonne fresh). Load step sets the Keenan loading order; process min is a chop or processing timer (for example beet 9 min).${S.confirm&&S.confirm.startsWith('feed')?' <b>Tap ? to confirm deleting that feed.</b>':''}</p>
+ <div class="scroll"><table><thead><tr><th>Feed</th><th>DM %</th><th>ME MJ</th><th>CP %</th><th>Starch %</th><th>Sugar %</th><th>NDF %</th><th>€/t</th><th>Load step</th><th>Process min</th><th>Grazed</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="row mt"><button class="pri" data-act="addfeed">Add feed</button><button data-act="addpremix">Add premix or blend</button></div></div>`;
+}
+function settingsView(){
+ const s=S.settings;
+ return `<div class="card" style="max-width:640px"><h2>Settings</h2>
+ <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+ <label>Milk price, € per litre<input type="number" step="any" data-s="milkPrice" value="${esc(s.milkPrice??'')}"></label>
+ <label>Calf birth weight, kg<input type="number" step="any" data-s="calfWt" value="${esc(s.calfWt??40)}"></label>
+ <label>Wagon capacity, kg<input type="number" step="any" data-s="capacity" value="${esc(s.capacity??'')}"></label></div>
+ <label class="mt" style="max-width:320px">Edit code (from your Google Sheet script)<input id="ekey" type="password" autocomplete="off" value="${esc(KEY)}"></label><p class="note" style="margin:4px 0 0">Needed once on each phone or computer to save changes. The worker's page doesn't need it.</p>
+ <label class="row mt" style="color:var(--ink)"><input type="checkbox" data-s="bias" ${s.bias?'checked':''}> Apply FiM 10 MJ/day bias correction</label>
+ <p class="note mt">Milkers and dry cows use Feed into Milk (2004) energy equations. Heifers, weanlings, youngstock and beef use AFRC (1993) maintenance and growth. Pregnancy uses the AFRC conceptus equation from days pregnant. DMI is predicted from weight (and yield for milkers) unless you override it.</p></div>`;
+}
+
+/* ---------- load mode ---------- */
+S.load=null;S.timer=null;S.fo=null;
+try{const x=JSON.parse(localStorage.getItem('hd-load')||'null');if(x&&x.dietId)S.load=x;const t=JSON.parse(localStorage.getItem('hd-timer')||'null');if(t&&t.end>Date.now())S.timer=t;const fo=JSON.parse(localStorage.getItem('hd-fo')||'null');if(fo&&fo.pens)S.fo=fo}catch(e){}
+function keepLoad(){try{localStorage.setItem('hd-fo',JSON.stringify(S.fo));localStorage.setItem('hd-load',JSON.stringify(S.load));localStorage.setItem('hd-timer',JSON.stringify(S.timer))}catch(e){}}
+function loadLines(d,head){
+ const lines=(d.items||[]).filter(it=>{const f=S.feeds[it.feed];return it.feed&&num(it.kg)>0&&!(it.out||(f&&f.grazed))}).map((it,i)=>{
+  const isD=String(it.feed).startsWith('diet:'),c=comp(it.feed)||{};
+  const st=isD?-1:num(c.step),bale=/bale/i.test(c.name||'');
+  return {feed:it.feed,name:isD?c.name.replace('Diet: ','')+' mix (keep in wagon)':c.name,kg:num(it.kg)*head,step:st,sub:st===4&&bale?(num(c.dm)<25?2:0):1,wet:bale&&num(c.dm)<25,proc:isD?0:num(c.proc),o:i}});
+ lines.sort((a,b)=>a.step-b.step||a.sub-b.sub||a.o-b.o);let run=0;for(const l of lines){run+=l.kg;l.cum=run}return lines}
+function stepName(st){return st<0?'Base mix':STEPS[st]||''}
+function loadView(){
+ const ds=dietList().filter(([,d])=>(d.items||[]).some(it=>{const f=S.feeds[it.feed];return it.feed&&!(it.out||(f&&f.grazed))}));
+ const L=S.load,cap=num(S.settings.capacity);
+ const tm=S.timer?`<div class="timer" id="tbox"><div><div id="tlab">${esc(S.timer.label)}</div><b id="tmr"></b></div><button class="big" data-act="tskip">${S.timer.end<=Date.now()?'Done':'Skip'}</button></div>`:'';
+ const hist=histView();
+ if(S.fo)return tm+foView();
+ if(!L||!S.diets[L.dietId]){
+  const sel=L?.pick||ds[0]?.[0]||'';const d=S.diets[sel];
+  return `${tm}<div class="card" style="max-width:680px"><h2>Start a load</h2>
+  <label>Diet<select data-l="pick" style="font-size:20px;min-height:56px">${ds.map(([id,x])=>`<option value="${esc(id)}" ${id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <label class="mt">Number of head<input type="number" inputmode="numeric" data-l="head" value="${esc(L?.headPick??d?.head??'')}" style="font-size:22px;min-height:56px"></label>
+  <div class="row mt"><button class="pri big" data-act="lstart" ${ds.length?'':'disabled'}>Start loading</button></div>
+  ${ds.length?'':'<p class="note">Make a diet with TMR ingredients first.</p>'}</div>${hist}`}
+ const d=S.diets[L.dietId],lines=loadLines(d,L.head),total=lines.reduce((a,l)=>a+l.kg,0);
+ const next=lines.findIndex((l,i)=>!L.done[i]);
+ const items=lines.map((l,i)=>{const dn=L.done[i]!=null,now=i===next;return `<div class="li ${dn?'done':''} ${now?'now':''}">
+  <div><div class="s">${esc(stepName(l.step))}${l.step===4&&l.sub!==1?(l.wet?' · wet bale, after pit':' · bale, before pit'):''}${l.proc?` · then process ${f0(l.proc)} min`:''}</div><h3>${esc(l.name)}</h3>
+  <div class="k">${f0(l.kg)} kg</div><div class="s">Scale reads about ${f0(l.cum)} kg when done</div></div>
+  <div style="display:grid;gap:8px;justify-items:end"><input type="number" inputmode="decimal" placeholder="Actual kg" data-lact="${i}" value="${esc(L.actual[i]??'')}">
+  <button class="${dn?'':'pri'}" data-ldone="${i}">${dn?'Undo':'Loaded'}</button></div></div>`}).join('');
+ const allDone=lines.length&&next===-1;
+ return `${tm}<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(d.name)}</h2>
+  <div class="note">${f0(L.head)} head · ${f0(total)} kg total${cap&&total>cap?` · <b class="bad">over wagon capacity of ${f0(cap)} kg</b>`:''}</div></div>
+  <button data-act="lcancel">${S.confirm==='lcancel'?'Tap again to cancel':'Cancel load'}</button></div></div>
+  <div class="ld mt">${items}</div>
+  <div class="card mt">${allDone?`<h2>All loaded</h2><p>Final mix ${f1(num(d.mix)||1)} min, then feed out.</p>
+   <div class="row"><button class="pri big" data-act="lmix">Start final mix</button><button class="big" data-act="lfinish">Save load and feed out</button></div>`:`<p class="note" style="margin:0">Tap Loaded as each ingredient goes in. Typing the actual kg is optional and records loading accuracy.</p>`}</div>${hist}`}
+function histView(){
+ const ls=Object.values(S.loads).sort((a,b)=>String(b.at).localeCompare(String(a.at)));if(!ls.length)return '';
+ const since=Date.now()-7*864e5,use={};
+ for(const l of ls){if(new Date(l.at).getTime()<since)continue;for(const it of l.items||[]){const u=use[it.name]||(use[it.name]={p:0,a:0,n:0});u.p+=num(it.planned);if(it.actual!=null&&it.actual!==''){u.a+=num(it.actual);u.n++}}}
+ return `<div class="card mt"><h2 style="font-size:24px">Recent loads</h2><div class="scroll"><table><thead><tr><th>When</th><th>Diet</th><th>Head</th><th>Planned kg</th><th>Actual kg</th></tr></thead><tbody>
+ ${ls.slice(0,10).map(l=>{const p=(l.items||[]).reduce((a,i)=>a+num(i.planned),0),hasA=(l.items||[]).some(i=>i.actual!=null&&i.actual!==''),a=(l.items||[]).reduce((x,i)=>x+num(i.actual),0);return `<tr><td>${esc(new Date(l.at).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${esc(l.dietName)}</td><td>${f0(l.head)}</td><td>${f0(p)}</td><td>${hasA?f0(a)+` (${f0((a-p)/p*100)}%)`:'–'}</td></tr>`}).join('')}</tbody></table></div>
+ <h3 class="mt" style="font-size:20px">Ingredients used, last 7 days</h3><div class="scroll"><table><thead><tr><th>Ingredient</th><th>Planned kg</th><th>Actual kg recorded</th></tr></thead><tbody>
+ ${Object.entries(use).sort((a,b)=>b[1].p-a[1].p).map(([n,u])=>`<tr><td>${esc(n)}</td><td>${f0(u.p)}</td><td>${u.n?f0(u.a):'–'}</td></tr>`).join('')}</tbody></table></div></div>`}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.value=.3;o.start();o.stop(a.currentTime+0.8)}catch(e){}try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}}
+function startTimer(label,min){if(!(min>0))return;S.timer={label,end:Date.now()+min*60000,beeped:false};keepLoad()}
+setInterval(()=>{const t=S.timer,e=$('#tmr');if(!t||!e)return;const ms=t.end-Date.now();
+ if(ms<=0){e.textContent='Done';$('#tbox')?.classList.add('end');if(!t.beeped){t.beeped=true;beep();const b=$('#tbox button');if(b)b.textContent='Done';keepLoad()}return}
+ const sec=Math.ceil(ms/1000);e.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')},250);
+let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl)wl=await navigator.wakeLock.request('screen');wl?.addEventListener?.('release',()=>wl=null)}catch(e){}}
+function foView(){
+ const F=S.fo,pens=F.pens,sum=pens.reduce((a,p)=>a+num(p.head),0),perHd=sum?F.total/sum:0;let left=F.total;
+ const next=pens.findIndex((p,i)=>!F.done[i]);
+ const rows=pens.map((p,i)=>{const kg=num(p.head)*perHd;left-=kg;const dn=F.done[i]!=null,now=i===next;
+  return `<div class="li ${dn?'done':''} ${now?'now':''}"><div>
+  <div class="row" style="gap:6px"><input data-pen="${i}" data-k="name" value="${esc(p.name)}" style="max-width:200px;font-size:18px"><input type="number" inputmode="numeric" data-pen="${i}" data-k="head" value="${esc(p.head)}" style="max-width:90px;font-size:18px" aria-label="Head in pen"><span class="s">head</span></div>
+  <div class="k" style="margin-top:6px">${f0(kg)} kg</div><div class="s">Scale reads about ${f0(Math.max(0,left))} kg after this pen</div></div>
+  <div style="display:grid;gap:8px;justify-items:end"><button class="${dn?'':'pri'}" data-pdone="${i}">${dn?'Undo':'Fed'}</button>
+  <div class="row" style="gap:4px"><button class="ghost" data-pmove="${i}" data-dir="-1" aria-label="Move up" style="min-width:44px;min-height:44px">↑</button><button class="ghost" data-pmove="${i}" data-dir="1" aria-label="Move down" style="min-width:44px;min-height:44px">↓</button><button class="x" data-pdel="${i}" aria-label="Remove pen">×</button></div></div></div>`}).join('');
+ return `<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Feed out: ${esc(F.dietName)}</h2>
+ <div class="note">${f0(F.total)} kg in the wagon (${F.actual?'from actual weights':'planned'}) · ${f0(sum)} head in pens${F.head&&sum!==F.head?` · <b class="warn">load was for ${f0(F.head)} head</b>`:''} · ${f1(perHd)} kg per head</div></div>
+ <button data-act="fodone">${next===-1?'Finish feeding out':S.confirm==='fo'?'Tap again to stop':'Stop feeding out'}</button></div>
+ <label class="mt" style="max-width:220px">Kg in wagon<input type="number" inputmode="decimal" data-fo="total" value="${esc(Math.round(F.total))}"></label></div>
+ <div class="ld mt">${rows}</div>
+ <div class="row mt"><button class="pri big" data-act="penadd">Add pen</button><span class="note">Pens, head counts and order are saved with the diet for next time.</span></div>`}
+function savePens(){const d=S.diets[S.fo.dietId];if(d){d.pens=S.fo.pens.map(p=>({name:p.name,head:num(p.head)}));touch(S.fo.dietId)}keepLoad()}
+function foClick(b){
+ const a=b.dataset.act,F=S.fo;if(!F)return false;
+ if(b.dataset.pdone!=null){const i=+b.dataset.pdone;F.done[i]!=null?delete F.done[i]:F.done[i]=Date.now();keepLoad();render();return true}
+ if(b.dataset.pmove!=null){const i=+b.dataset.pmove,j=i+ +b.dataset.dir;if(j<0||j>=F.pens.length)return true;[F.pens[i],F.pens[j]]=[F.pens[j],F.pens[i]];F.done={};savePens();render();return true}
+ if(b.dataset.pdel!=null){F.pens.splice(+b.dataset.pdel,1);F.done={};savePens();render();return true}
+ if(a==='penadd'){F.pens.push({name:'Pen '+(F.pens.length+1),head:0});savePens();render();return true}
+ if(a==='fodone'){const all=F.pens.every((p,i)=>F.done[i]!=null);if(all||S.confirm==='fo'){S.fo=null;S.confirm=null;keepLoad()}else S.confirm='fo';render();return true}
+ return false}
+function loadClick(b){
+ if(foClick(b))return true;
+ const a=b.dataset.act,L=S.load;
+ if(a==='lstart'){const p=S.load?.pick||dietList()[0]?.[0];const pick=$('[data-l=pick]')?.value||p,head=num($('[data-l=head]')?.value)||num(S.diets[pick]?.head);
+  S.load={dietId:pick,head,done:{},actual:{},started:new Date().toISOString()};S.confirm=null;keepLoad();wake();render();return true}
+ if(a==='lcancel'){if(S.confirm==='lcancel'){S.load=null;S.timer=null;S.confirm=null;keepLoad()}else S.confirm='lcancel';render();return true}
+ if(b.dataset.ldone!=null){const i=+b.dataset.ldone,d=S.diets[L.dietId],l=loadLines(d,L.head)[i];
+  if(L.done[i]!=null){delete L.done[i]}else{L.done[i]=Date.now();if(l&&l.proc)startTimer(l.name+': process',l.proc)}
+  keepLoad();render();return true}
+ if(a==='lmix'){const d=S.diets[L.dietId];startTimer('Final mix',num(d.mix)||1);render();return true}
+ if(a==='tskip'){S.timer=null;keepLoad();render();return true}
+ if(a==='lfinish'){const d=S.diets[L.dietId],lines=loadLines(d,L.head),id=uid();
+  const rec={at:new Date().toISOString(),started:L.started,dietId:L.dietId,dietName:d.name||'',head:L.head,items:lines.map((l,i)=>({feed:l.feed,name:l.name,planned:Math.round(l.kg*10)/10,actual:L.actual[i]===undefined||L.actual[i]===''?null:num(L.actual[i])}))};
+  S.loads[id]=rec;queue({type:'load',id,rec});
+  const acts=rec.items.map(i=>i.actual),allA=acts.length&&acts.every(x=>x!=null),tot=allA?acts.reduce((x,y)=>x+y,0):rec.items.reduce((x,i)=>x+i.planned,0);
+  const pens=(d.pens&&d.pens.length?d.pens:[{name:'Pen 1',head:L.head}]).map(p=>({...p}));
+  S.fo={dietId:L.dietId,dietName:d.name||'',head:L.head,total:tot,actual:allA,pens,done:{}};
+  S.load=null;S.timer=null;keepLoad();render();return true}
+ return false}
+/* ---------- events ---------- */
+function touch(id){const d=S.diets[id];d.updated=new Date().toISOString();save('diets',id,d)}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.v){S.view=b.dataset.v;S.confirm=null;return render()}
+ if(b.dataset.pick){S.dietId=b.dataset.pick;S.confirm=null;return render()}
+ if(S.view==='load'&&loadClick(b))return;
+ const a=b.dataset.act;
+ if(a==='newdiet'){const id=uid();S.diets[id]={name:'New diet',group:'milker',head:50,W:600,Y:25,fat:4.2,prot:3.4,wc:0,km:0,days:0,mix:1,items:[]};S.dietId=id;touch(id);return render()}
+ if(a==='copydiet'){const src=S.diets[S.dietId],id=uid();S.diets[id]={...JSON.parse(JSON.stringify(src)),name:(src.name||'Diet')+' copy'};S.dietId=id;touch(id);return render()}
+ if(a==='deldiet'){if(S.confirm==='diet'+S.dietId){remove('diets',S.dietId);S.dietId=null;S.confirm=null}else S.confirm='diet'+S.dietId;return render()}
+ if(a==='additem'||a==='addout'){const d=S.diets[S.dietId];(d.items=d.items||[]).push(a==='addout'?{feed:'',kg:0,out:true}:{feed:'',kg:0});touch(S.dietId);return render()}
+ if(b.dataset.del!=null){const d=S.diets[S.dietId];d.items.splice(+b.dataset.del,1);touch(S.dietId);return render()}
+ if(a==='addfeed'||a==='addpremix'){const id=uid();S.feeds[id]=a==='addfeed'?{name:'New feed',dm:88,me:12,cp:12,starch:0,sugar:0,ndf:0,price:0,step:3,proc:0}:{name:'New premix',recipe:[{feed:'',kg:0}],step:3,proc:0};if(a==='addpremix')S.openRecipe=id;save('feeds',id,S.feeds[id]);return render()}
+ if(b.dataset.recipe){S.openRecipe=S.openRecipe===b.dataset.recipe?null:b.dataset.recipe;return render()}
+ if(b.dataset.radd){const f=S.feeds[b.dataset.radd];(f.recipe=f.recipe||[]).push({feed:'',kg:0});save('feeds',b.dataset.radd,f);return render()}
+ if(b.dataset.rdel){const f=S.feeds[b.dataset.rdel];f.recipe.splice(+b.dataset.ri,1);save('feeds',b.dataset.rdel,f);return render()}
+ if(b.dataset.delfeed){const id=b.dataset.delfeed;if(S.confirm==='feed'+id){remove('feeds',id);S.confirm=null}else S.confirm='feed'+id;return render()}
+});
+function onEdit(e,commit){
+ const t=e.target,val=t.type==='checkbox'?t.checked:t.value;
+ if(t.dataset.d){const d=S.diets[S.dietId];const k=t.dataset.d;d[k]=(k==='name'||k==='group')?val:(val===''?'':num(val));touch(S.dietId);if(k==='group'&&commit)return render();renderCalc();return}
+ if(t.dataset.row!=null){const d=S.diets[S.dietId],it=d.items[+t.dataset.row];it[t.dataset.k]=t.dataset.k==='feed'?val:num(val);touch(S.dietId);if(commit&&t.dataset.k==='feed'){const f=S.feeds[val];if(f&&f.grazed)it.out=true;return render()}renderCalc();return}
+ if(t.dataset.f){const f=S.feeds[t.dataset.f],k=t.dataset.k;f[k]=k==='name'?val:k==='grazed'?val:num(val);save('feeds',t.dataset.f,f);if(commit&&(k==='grazed'))render();return}
+ if(t.dataset.rf){const f=S.feeds[t.dataset.rf],r=f.recipe[+t.dataset.ri];r[t.dataset.k]=t.dataset.k==='feed'?val:num(val);save('feeds',t.dataset.rf,f);if(commit)render();return}
+ if(t.dataset.l){S.load=S.load&&S.load.dietId?S.load:{};if(t.dataset.l==='pick'){S.load.pick=val;S.load.headPick=S.diets[val]?.head;if(commit)render()}else S.load.headPick=val;return}
+ if(t.dataset.pen!=null){const p=S.fo.pens[+t.dataset.pen];p[t.dataset.k]=t.dataset.k==='name'?val:num(val);savePens();if(commit)render();return}
+ if(t.dataset.fo){S.fo.total=num(val);keepLoad();if(commit)render();return}
+ if(t.dataset.lact!=null){S.load.actual[t.dataset.lact]=val;keepLoad();return}
+ if(t.id==='ekey'){if(commit){KEY=val.trim();try{localStorage.setItem('hd-key',KEY)}catch(x){}S.keyBad=false;flash('Edit code saved.');flush();status()}return}
+ if(t.dataset.s){S.settings[t.dataset.s]=t.type==='checkbox'?val:num(val);save('settings','main',S.settings);return}
+}
+document.addEventListener('input',e=>onEdit(e,false));
+document.addEventListener('change',e=>onEdit(e,true));
+
+/* ---------- load data ---------- */
+function editing(){const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='SELECT')}
+let pending=false;
+function refresh(){if(editing()){pending=true;return}render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing()){pending=false;render()}},50));
+function apply(o){
+ const now=Date.now();
+ for(const col of ['feeds','diets','loads']){const inc=o[col]||{};
+  for(const id of Object.keys(S[col]))if(now-(lastLocal[col+id]||0)<15000)inc[id]=S[col][id];
+  for(const id of Object.keys(inc))if(now-(lastLocal[col+id]||0)<15000&&!S[col][id])delete inc[id];
+  for(const m of outbox)if(m.col===col){if(m.type==='set')inc[m.id]=m.data;else if(m.type==='delete')delete inc[m.id]}
+  S[col]=inc}
+ if(o.settings&&!(now-(lastLocal['settingsmain']||0)<15000))Object.assign(S.settings,o.settings);
+ keepCache();refresh()}
+try{const c=JSON.parse(localStorage.getItem('hd-cache')||'null');if(c){S.feeds=c.feeds||{};S.diets=c.diets||{};S.loads=c.loads||{};Object.assign(S.settings,c.settings||{})}}catch(e){}
+async function pull(){
+ if(!URL_){status();return}
+ try{const r=await fetch(URL_+'?t='+Date.now());const o=await r.json();S.got=Date.now();S.offline=false;if(!outbox.length||!flushing)apply(o)}catch(e){S.offline=true}
+ status();flush()}
+pull();setInterval(()=>{if(!document.hidden)pull()},60000);
+addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+addEventListener('online',()=>{S.offline=false;flush()});
+render();
+}
+</script>
+</body>
+</html>
